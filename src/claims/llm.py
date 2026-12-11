@@ -1,0 +1,31 @@
+"""Build the Groq-backed claim field extractor (the only module that uses LangChain models)."""
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_groq import ChatGroq
+
+from claims.agents.intake_agent import Extractor
+from claims.models import ClaimExtraction
+
+SYSTEM_PROMPT = (
+    "You extract fields from one synthetic health insurance claim document written in "
+    "Markdown. Copy each value exactly as it is written in the document. If a field is not "
+    "present, leave it empty. Never guess or invent values. Diagnosis and procedure codes "
+    "are lists of codes only, without descriptions."
+)
+
+
+def build_extractor(model: str, api_key: str) -> Extractor:
+    """Return a function that sends one claim document to the model and returns its fields."""
+    chat = ChatGroq(model=model, api_key=api_key, temperature=0)
+    # json_schema avoids tool-name mismatches seen with function calling on Groq gpt-oss.
+    structured = chat.with_structured_output(ClaimExtraction, method="json_schema")
+
+    def extract(markdown_text: str) -> ClaimExtraction:
+        result = structured.invoke(
+            [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=markdown_text)]
+        )
+        if not isinstance(result, ClaimExtraction):
+            raise ValueError("model did not return claim fields")
+        return result
+
+    return extract

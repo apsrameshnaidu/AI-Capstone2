@@ -20,3 +20,43 @@ In agent chat, use the same slug for each step:
 /speckit-bug-test slug=login
 
 
+
+# Claim intake
+
+Two agents connected with LangGraph: the Intake Agent reads Markdown claim files and converts them to validated JSON records, and the Output Agent prints them with a summary.
+
+## Install
+
+```bash
+uv sync
+```
+
+## Configure
+
+Add these keys to `.env` in the repository root (never commit this file):
+
+```text
+model=<model name, for example openai/gpt-oss-120b>
+groq-api-key=<your Groq API key>
+```
+
+The model is served by Groq, so it must be a model Groq offers. A `base-url` line is no longer used and is ignored.
+
+## Run
+
+```bash
+uv run python -m claims.cli                       # reads documents/claims_intake
+uv run python -m claims.cli path/to/other/folder  # any other folder
+```
+
+Exit codes: 0 run completed, 1 folder not found, 2 missing setting in `.env`.
+
+## Test and lint
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Tests use a fake extractor and need no API key or network. All claim files in this repository are synthetic.
