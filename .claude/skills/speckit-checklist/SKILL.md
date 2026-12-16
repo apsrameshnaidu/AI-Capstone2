@@ -11,8 +11,7 @@ user-invocable: true
 disable-model-invocation: false
 ---
 
-
-Take folder path as "C:\Users\hemaravishankar.t\Documents\claims_intake" And, schema format should be as below:
+Schema format should be as below:
 
 {
   "claim_id": "CLM-2026-00001",
