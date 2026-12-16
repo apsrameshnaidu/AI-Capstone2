@@ -11,7 +11,15 @@ specify init <PROJECT_NAME> --integration claude
 pip install -r .\requirements.txt
 
 # Required changes
-Create a folder "claims_intake" inside Documents(System folder) and update its location in the file speckit-specify/SKILL.md
+- create .env file and provide model, groq-api-key and input-folder
+- Create a folder "claims_intake" inside Documents(System folder) and update its location as an input-folder in .env file
+- Drop all your claim files inside claims_intake folder
+
+Example:
+- model=<model_name>
+- groq-api-key=<groq_api_key>
+- input-folder='C:\Users\<username>\Documents\claims_intake'
+
 
 # Speck-kit slash commands
 - /speckit-constitution
@@ -97,3 +105,10 @@ uv run ruff format --check .
 ```
 
 Tests use a fake extractor and need no API key or network. All claim files in this repository are synthetic.
+
+
+## Important Notes
+- For intake claim agent, Groq LLM call will only happen if data is in messy free-text format
+
+
+
