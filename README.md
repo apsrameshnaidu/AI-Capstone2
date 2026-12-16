@@ -7,6 +7,21 @@ uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@vX
 # Initialize the project
 specify init <PROJECT_NAME> --integration claude
 
+# Install requirements
+pip install -r .\requirements.txt
+
+# Required changes
+Create a folder "claims_intake" inside Documents(System folder) and update its location in the file speckit-specify/SKILL.md
+
+# Speck-kit slash commands
+- /speckit-constitution
+- /speckit-specify
+- /speckit-plan
+- /speckit-checklist
+- /speckit-task
+- /speckit-implement
+
+
 # Run this comman periodically to learn whether a newer spec-kit release is available
 specify self check
 
