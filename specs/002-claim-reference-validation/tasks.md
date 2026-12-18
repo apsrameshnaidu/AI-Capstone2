@@ -25,6 +25,7 @@ description: "Task list for the Claim Reference Validation and Report feature"
 - Column names are the assumed layout in data-model.md (CHK008). All column knowledge lives in `src/claims/reference_db.py`.
 - `not_provided` and `not_checked` fields appear in the section's `fields` list but not in `valid_fields` or `invalid_fields` and are not counted in the totals (CHK018, CHK019).
 - The claims folder is whatever `input-folder` in `.env` or the command line gives (CHK030).
+- Revision 2026-12-17 (Phases 7 and 8): a Groq call that fails still counts as Groq used (`read_method` = `groq`, counted in `groq_calls`), because the claim text was sent. This is the recommended answer to the open clarification question (checklists/input-and-output.md CHK014); change T033 and T034 if `/speckit-clarify` decides otherwise.
 
 ---
 
@@ -122,7 +123,49 @@ description: "Task list for the Claim Reference Validation and Report feature"
 - [X] T024 [P] Make sure no module logs claim values: search `src/claims/reference_db.py`, `src/claims/compare.py`, `src/claims/agents/validation_agent.py`, `src/claims/agents/report_agent.py`, `src/claims/validation_graph.py` and `src/claims/validate_cli.py` for `logging`, `print(` and `logger` uses; only the report agent's console summary may print claim paths and reasons (FR-014)
 - [X] T025 Run `uv run ruff format .` and `uv run ruff check .`; fix every reported issue in `src/` and `tests/`
 - [X] T026 Run `uv run pytest` and confirm all tests (feature 001 and 002) pass without network access
-- [ ] T027 Run the quickstart.md steps 4 and 5 by hand: normal run, empty folder (exit 0), missing folder (exit 1), wrong `reference-db` path (exit 3, no report), two runs give two report files; confirm no API key and no claim contents appear in logs. The live extraction step sends the claim text to Groq, so run it only after the user confirms the files in the claims folder are synthetic
+- [X] T027 Run the quickstart.md steps 4 and 5 by hand: normal run, empty folder (exit 0), missing folder (exit 1), wrong `reference-db` path (exit 3, no report), two runs give two report files; confirm no API key and no claim contents appear in logs. The live extraction step sends the claim text to Groq, so run it only after the user confirms the files in the claims folder are synthetic
+
+---
+
+## Phase 7: Revision 2026-12-17, JSON intake without the AI model (spec 001 FR-013)
+
+**Purpose**: Read JSON claim files directly so Groq is needed only for free-text files. Already built and tested on 2026-12-17; recorded here because Phase 8 depends on it.
+
+- [X] T028 [P] Add `parse_json_claim(text) -> ClaimExtraction | None` in `src/claims/json_claim.py` (whole-file JSON object or one fenced block; values to text as written; `totals.total_billed` mapped; `status`, `adjudication` and other totals ignored) with tests in `tests/test_json_claim.py` and the synthetic fixture `tests/fixtures/claim_json.md`
+- [X] T029 In `src/claims/agents/intake_agent.py`, try `parse_json_claim` before the extractor; allow `extract` to be `None` (no model configured) and mark non-JSON files invalid with `NO_MODEL_REASON`; widen the `extract` type in `src/claims/graph.py` and `src/claims/validation_graph.py`; tests in `tests/test_intake_agent.py`
+- [X] T030 In `src/claims/cli.py` and `src/claims/validate_cli.py`, replace the exit-2 config error with `_extractor_or_none()`, which prints `Note: <error>; only JSON claim files can be read.` on stderr and returns `None`; update the config tests in `tests/test_cli.py` and `tests/test_validate_cli.py`
+
+**Checkpoint**: a folder of JSON claim files validates with no `.env` model settings
+
+---
+
+## Phase 8: User Story 2 - Groq usage and labeled counts in the report (Priority: P1, spec FR-018)
+
+**Goal**: The console and the saved report say whether the Groq API was used and for how many files, and the console shows total, valid and invalid claims as labeled counts.
+
+**Independent Test**: Give the Report Agent hand-built responses with known `read_method` values (no database, no model) and check the report fields and console lines; run the CLI on a JSON-only folder and check it prints `Groq API used: no`.
+
+### Tests for Phase 8 (write first, they must fail)
+
+- [X] T031 [P] [US2] In `tests/test_intake_agent.py`, add tests that `intake.read_method` is `json` for `claim_json.md`, `groq` for a free-text file with a fake extractor, `groq` for a free-text file with `failing_extract`, and `None` for an empty file and for a free-text file with `extract=None` (data-model.md `ClaimReportEntry.read_method`)
+- [X] T032 [P] [US2] In `tests/test_report_agent.py`, add tests that `build_report` sets `groq_api_used` and `groq_calls` from the claims' read methods and copies `read_method` to each entry (data-model.md `ValidationReport.groq_api_used`, `ValidationReport.groq_calls`, `ClaimReportEntry.read_method`), and that the summary prints `Total claims: 2`, `Valid claims: 1`, `Invalid claims: 1`, `Fields: ...`, `Groq API used: yes (1 of 2 files)` for a mixed run, `Groq API used: no` for a JSON-only run and for an empty run, and the header `Invalid claim details:`; replace the two old `Validated ...` assertions at lines 217 and 234
+
+### Implementation for Phase 8
+
+- [X] T033 [US2] Add `read_method: Literal["json", "groq"] | None = None` to `IntakeInfo` in `src/claims/models.py`; give `validate_extraction` and `invalid_record` in `src/claims/validation.py` an optional `read_method` argument; in `process_file` in `src/claims/agents/intake_agent.py` pass `json` after `parse_json_claim` succeeds and `groq` whenever the extractor is called, including when it raises. Make T031 pass
+- [X] T034 [US2] Add `read_method` to `ClaimReportEntry` and `groq_api_used: bool = False`, `groq_calls: int = 0` to `ValidationReport` in `src/claims/validation_models.py` (data-model.md `ClaimReportEntry.read_method`, `ValidationReport.groq_api_used`, `ValidationReport.groq_calls`); set them in `_entry` and `build_report` in `src/claims/agents/report_agent.py`
+- [X] T035 [US2] Rewrite `_summary` in `src/claims/agents/report_agent.py` to the console format in contracts/cli.md (labeled counts, `Fields:` line, Groq line, `Invalid claim details:` block, `Report saved:` last); never print the API key or claim values beyond field paths and reasons (FR-014). Make T032 pass
+- [X] T036 [US2] Update the old `Validated ...` assertions in `tests/test_validate_cli.py` (lines 40, 63, 91) and `tests/test_validation_graph.py` (line 30) to the new lines, and add a CLI test that a JSON-only folder prints `Groq API used: no` and saves `"groq_api_used": false` in the report
+
+**Checkpoint**: `uv run pytest` passes; a real run on the `input-folder` claims prints the Groq line and labeled counts
+
+---
+
+## Phase 9: Polish for the 2026-12-17 revision
+
+- [X] T037 [P] Update the console example in `README.md` and the expected output in `specs/002-claim-reference-validation/quickstart.md` to the new summary format, and mention that the report records `groq_api_used`, `groq_calls` and each claim's `read_method`
+- [X] T038 Run `uv run ruff format .`, `uv run ruff check .` and `uv run pytest`; fix every issue
+- [X] T039 Run `uv run python -m claims.validate_cli` on the `input-folder` claims (synthetic JSON files) and confirm the console shows the three labeled counts and `Groq API used: no`, and the saved report has `"groq_api_used": false` and `"read_method": "json"` for each claim
 
 ---
 
@@ -136,6 +179,9 @@ description: "Task list for the Claim Reference Validation and Report feature"
 - **US2 (Phase 4)**: depends on T003 only for models; its tests use hand-built responses, so it can run alongside US1. T014 and T015 before T016 and T017; T016 before T017
 - **US3 (Phase 5)**: depends on US1 and US2 (the graph calls both agents) and on T005 (config)
 - **Polish (Phase 6)**: depends on all stories
+- **Phase 7 (JSON intake)**: done; depends on Phase 2 models
+- **Phase 8 (US2, FR-018)**: depends on Phase 7 and Phase 4. T031 before T033; T032 before T034 and T035; T033 before T034 (entries copy `intake.read_method`); T034 before T035; T035 before T036
+- **Phase 9**: depends on Phase 8
 
 ### Within Each Story
 
@@ -149,6 +195,8 @@ description: "Task list for the Claim Reference Validation and Report feature"
 - US1 and US2 can be built in parallel by different people (different files)
 - US3: T018 and T019 together
 - Polish: T023 and T024 together
+- Phase 8: T031 and T032 together (different test files)
+- Phase 9: T037 alongside T038
 
 ---
 

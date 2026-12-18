@@ -23,16 +23,20 @@ python -m claims.validate_cli [folder]
 ## Console output
 
 ```text
-Validated 3 claims: 1 valid, 2 invalid (fields: 88 valid, 4 invalid)
-Invalid claims:
+Total claims: 3
+Valid claims: 1
+Invalid claims: 2
+Fields: 88 valid, 4 invalid
+Groq API used: yes (1 of 3 files)
+Invalid claim details:
   claim_004.md: patient (patient not found)
   claim_005.md: patient.date_of_birth (does not match reference), provider.specialty (does not match reference)
 Report saved: C:\...\reports\validation-report-20261214-101500.json
 ```
 
-- First line: `Validated {n} claims: {valid} valid, {invalid} invalid (fields: {valid_fields} valid, {invalid_fields} invalid)`.
-- The `Invalid claims:` block is omitted when every claim is valid. Each line is `<source_file>: <field> (<reason>), ...`.
-- The last line is the saved report path. For an empty folder the first line reads `Validated 0 claims: 0 valid, 0 invalid (fields: 0 valid, 0 invalid)` and a report with no claims is still saved.
+- First lines (spec FR-018, revision 2026-12-17): `Total claims: {n}`, `Valid claims: {valid}`, `Invalid claims: {invalid}`, `Fields: {valid_fields} valid, {invalid_fields} invalid`, then `Groq API used: no` or `Groq API used: yes ({groq_calls} of {n} files)`. The list of invalid claims that follows has the header `Invalid claim details:`. (Replaces the earlier single line `Validated {n} claims: ...`.)
+- The `Invalid claim details:` block is omitted when every claim is valid. Each line is `<source_file>: <field> (<reason>), ...`.
+- The last line is the saved report path. For an empty folder the counts are all 0, the Groq line reads `Groq API used: no`, and a report with no claims is still saved.
 
 ## Exit codes
 
@@ -40,7 +44,7 @@ Report saved: C:\...\reports\validation-report-20261214-101500.json
 |------|---------|
 | 0 | Run completed and the report was saved (some claims may be invalid) |
 | 1 | Claims folder not found or not a folder: `Error: folder not found: <path>` on stderr |
-| 2 | Missing `.env` setting: `Error: missing '<key>' in .env` on stderr (name only, never the value) |
+| 2 | No longer used (spec 001 FR-013, 2026-12-17). A missing `model` or `groq-api-key` prints `Note: missing '<key>' in .env; only JSON claim files can be read.` on stderr and the run continues; non-JSON claim files are marked invalid |
 | 3 | Reference database problem on stderr: `Error: reference database not found: <path>` or `Error: reference database is missing table or column: <name>`; no report is written |
 
 ## Report file

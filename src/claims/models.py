@@ -111,6 +111,8 @@ class IntakeInfo(BaseModel):
     source_file: str
     status: Literal["valid", "invalid"]
     problems: list[str] = Field(default_factory=list)
+    # How the file was read: parsed as JSON, sent to the Groq model, or neither (spec 002 FR-018).
+    read_method: Literal["json", "groq"] | None = None
 
 
 class Policy(BaseModel):

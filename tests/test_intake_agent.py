@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from claims.agents.intake_agent import run_intake
+from claims.agents.intake_agent import NO_MODEL_REASON, run_intake
 from claims.models import ClaimExtraction, ExtractedDiagnosis
 from tests.factories import complete_extraction
 
@@ -154,3 +154,41 @@ def test_bad_optional_fields_make_record_invalid(tmp_path: Path) -> None:
     problems = response.claims[0].intake.problems
     assert "diagnoses[1].code: 12345 is not a valid ICD-10 code" in problems
     assert "patient.date_of_birth: after service_date_start" in problems
+
+
+def test_json_claim_file_skips_the_model(tmp_path: Path) -> None:
+    folder = copy_fixtures(tmp_path, "claim_json.md")
+    response = run_intake(folder, failing_extract)
+    record = response.claims[0]
+    assert record.intake.status == "valid"
+    assert record.claim_id == "CLM-2026-00001"
+
+
+def test_free_text_without_model_is_invalid(tmp_path: Path) -> None:
+    folder = copy_fixtures(tmp_path, "claim_complete.md", "claim_json.md")
+    response = run_intake(folder, None)
+    by_file = {claim.intake.source_file: claim for claim in response.claims}
+    assert by_file["claim_json.md"].intake.status == "valid"
+    assert by_file["claim_complete.md"].intake.status == "invalid"
+    assert by_file["claim_complete.md"].intake.problems == [NO_MODEL_REASON]
+
+
+def test_read_method_json_and_groq(tmp_path: Path) -> None:
+    folder = copy_fixtures(tmp_path, "claim_json.md", "claim_complete.md")
+    response = run_intake(folder, fake_extract)
+    by_file = {claim.intake.source_file: claim.intake for claim in response.claims}
+    assert by_file["claim_json.md"].read_method == "json"
+    assert by_file["claim_complete.md"].read_method == "groq"
+
+
+def test_failed_model_call_still_counts_as_groq(tmp_path: Path) -> None:
+    folder = copy_fixtures(tmp_path, "claim_complete.md")
+    intake = run_intake(folder, failing_extract).claims[0].intake
+    assert intake.status == "invalid"
+    assert intake.read_method == "groq"
+
+
+def test_read_method_none_when_no_model_call(tmp_path: Path) -> None:
+    folder = copy_fixtures(tmp_path, "claim_empty.md", "claim_complete.md")
+    response = run_intake(folder, None)
+    assert [claim.intake.read_method for claim in response.claims] == [None, None]

@@ -108,6 +108,7 @@ def _entry(claim: ClaimRecord, validation: ClaimValidation | None) -> ClaimRepor
         claim_id=claim.claim_id,
         status=status,
         intake=claim.intake,
+        read_method=claim.intake.read_method,
         sections=sections,
         valid_fields=format_valid + ref_valid,
         invalid_fields=invalid,
@@ -133,10 +134,13 @@ def build_report(
         valid_fields=sum(len(entry.valid_fields) for entry in entries),
         invalid_fields=sum(len(entry.invalid_fields) for entry in entries),
     )
+    groq_calls = sum(1 for entry in entries if entry.read_method == "groq")
     return ValidationReport(
         generated_at=now().isoformat(timespec="seconds"),
         claims_folder=claims_folder,
         reference_database=reference_database,
+        groq_api_used=groq_calls > 0,
+        groq_calls=groq_calls,
         totals=totals,
         claims=entries,
     )
@@ -168,14 +172,21 @@ def save_report(
 
 def _summary(report: ValidationReport, path: Path) -> str:
     totals = report.totals
+    groq = (
+        f"yes ({report.groq_calls} of {totals.claims_checked} files)"
+        if report.groq_api_used
+        else "no"
+    )
     lines = [
-        f"Validated {totals.claims_checked} claims: {totals.valid_claims} valid, "
-        f"{totals.invalid_claims} invalid (fields: {totals.valid_fields} valid, "
-        f"{totals.invalid_fields} invalid)"
+        f"Total claims: {totals.claims_checked}",
+        f"Valid claims: {totals.valid_claims}",
+        f"Invalid claims: {totals.invalid_claims}",
+        f"Fields: {totals.valid_fields} valid, {totals.invalid_fields} invalid",
+        f"Groq API used: {groq}",
     ]
     invalid_entries = [entry for entry in report.claims if entry.status == "invalid"]
     if invalid_entries:
-        lines.append("Invalid claims:")
+        lines.append("Invalid claim details:")
         for entry in invalid_entries:
             details = ", ".join(f"{item.field} ({item.reason})" for item in entry.invalid_fields)
             lines.append(f"  {entry.source_file}: {details or entry.intake.status}")

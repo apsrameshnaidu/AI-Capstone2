@@ -33,7 +33,7 @@ uv run python -m claims.validate_cli                 # folder from .env
 uv run python -m claims.validate_cli path\to\folder  # explicit folder
 ```
 
-Expected: the console summary (see contracts/cli.md) and a saved `reports/validation-report-<date>-<time>.json`.
+Expected: the console summary (see contracts/cli.md): `Total claims`, `Valid claims`, `Invalid claims`, `Fields`, and `Groq API used: no` (all claims JSON) or `Groq API used: yes (<n> of <total> files)`, then a saved `reports/validation-report-<date>-<time>.json` that records `groq_api_used`, `groq_calls` and each claim's `read_method`.
 
 ## 5. Check the edge cases
 

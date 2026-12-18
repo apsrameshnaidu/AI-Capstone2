@@ -29,15 +29,21 @@ def test_missing_folder(fake_backend: None, tmp_path: Path, capsys: pytest.Captu
     assert f"Error: folder not found: {missing}" in capsys.readouterr().err
 
 
-def test_config_error(
+def test_missing_config_still_reads_json_claims(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture
 ) -> None:
     def raise_config() -> Settings:
         raise ConfigError("missing 'groq-api-key' in .env")
 
     monkeypatch.setattr(cli, "load_settings", raise_config)
-    assert cli.main([str(tmp_path)]) == 2
-    assert "Error: missing 'groq-api-key' in .env" in capsys.readouterr().err
+    monkeypatch.setattr(cli, "load_input_folder", lambda: None)
+    shutil.copy(FIXTURES / "claim_json.md", tmp_path / "claim_json.md")
+    assert cli.main([str(tmp_path)]) == 0
+    captured = capsys.readouterr()
+    assert (
+        "Note: missing 'groq-api-key' in .env; only JSON claim files can be read." in captured.err
+    )
+    assert "Summary: 1 files, 1 valid, 0 invalid" in captured.out
 
 
 def test_valid_folder(fake_backend: None, tmp_path: Path, capsys: pytest.CaptureFixture) -> None:

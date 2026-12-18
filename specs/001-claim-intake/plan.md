@@ -12,7 +12,7 @@ Build two agents connected in a LangGraph graph. The **Intake Agent** reads ever
 
 **Revision 2026-12-14 (nested claim schema)**: The Claim Record becomes the nested schema from the spec (claim, `patient` with `policy`, `provider` with `address`, `diagnoses`, `line_items`, `totals`) plus a top-level `intake` object (`source_file`, `status`, `problems`). The LLM extracts only the fields intake owns, into a nested `ClaimExtraction` whose values are kept as written; validation then normalizes and checks them against the spec's Field Validation Rules table, with full field paths in problems, and adds the two money checks. Adjudication and payment fields (`status`, `line_items[].adjudication`, totals other than `total_billed`) are always `null` from intake. Plain parsers and patterns move to a new `rules.py` so `validation.py` stays readable. The graph, CLI and folder handling do not change. Sample claims and tests are rewritten for the new schema. Still no new dependencies (research.md section 9).
 
-**Revision 2026-12-14 (claims folder, FR-001)**: The spec now names `C:\Users\prakash.patil\Documents\claims_intake` as the claims folder. This is already met by Phase 9: `cli.py` uses the command-line folder, else `input-folder` from the git-ignored `.env` (set to that path on the user's machine), else `documents/claims_intake`. No code change. The only open work is the live check on that folder (tasks T061) and finishing the live check on the project samples (T060).
+**Revision 2026-12-14 (claims folder, FR-001)**: The spec now names `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` as the claims folder. This is already met by Phase 9: `cli.py` uses the command-line folder, else `input-folder` from the git-ignored `.env` (set to that path on the user's machine), else `documents/claims_intake`. No code change. The only open work is the live check on that folder (tasks T061) and finishing the live check on the project samples (T060).
 
 ## Technical Context
 
@@ -20,7 +20,7 @@ Build two agents connected in a LangGraph graph. The **Intake Agent** reads ever
 
 **Primary Dependencies**: `langchain` and `langchain-groq` (`ChatGroq` for the Groq-hosted model, with structured output), `langgraph` (graph that connects the two agents), `python-dotenv` (reads `.env`). Pydantic comes with LangChain and is used for the data models.
 
-**Storage**: None. Reads `.md` files from `C:\Users\prakash.patil\Documents\claims_intake` by default (set as `input-folder` in the local `.env`; fallback `documents/claims_intake`); output goes to stdout.
+**Storage**: None. Reads `.md` files from `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` by default (set as `input-folder` in the local `.env`; fallback `documents/claims_intake`); output goes to stdout.
 
 **Testing**: `pytest`. The LLM is replaced by a fake extractor function, so tests run offline. Future-date checks take `today` as an argument so tests do not depend on the run date.
 

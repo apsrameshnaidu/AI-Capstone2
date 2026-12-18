@@ -8,11 +8,25 @@ import argparse
 import sys
 from pathlib import Path
 
+from claims.agents.intake_agent import Extractor
 from claims.config import ConfigError, load_input_folder, load_settings
 from claims.graph import build_graph
 from claims.llm import build_extractor
 
 DEFAULT_FOLDER = Path("documents") / "claims_intake"
+
+
+def _extractor_or_none() -> Extractor | None:
+    """Return the AI field extractor, or None (with a note) when no model is configured.
+
+    Without a model, JSON claim files are still read; other files are reported invalid.
+    """
+    try:
+        settings = load_settings()
+    except ConfigError as exc:
+        print(f"Note: {exc}; only JSON claim files can be read.", file=sys.stderr)
+        return None
+    return build_extractor(settings.model, settings.api_key)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,14 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     if not folder.is_dir():
         print(f"Error: folder not found: {folder}", file=sys.stderr)
         return 1
-    try:
-        settings = load_settings()
-    except ConfigError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 2
 
-    extract = build_extractor(settings.model, settings.api_key)
-    build_graph(extract).invoke({"folder": str(folder)})
+    build_graph(_extractor_or_none()).invoke({"folder": str(folder)})
     return 0
 
 

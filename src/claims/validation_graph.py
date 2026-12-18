@@ -29,7 +29,7 @@ class ValidationState(TypedDict, total=False):
 
 
 def build_validation_graph(
-    extract: Extractor,
+    extract: Extractor | None,
     conn: sqlite3.Connection,
     reports_folder: Path,
     reference_database: str,

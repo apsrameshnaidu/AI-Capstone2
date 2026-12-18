@@ -1,8 +1,14 @@
-"""Build the Groq-backed claim field extractor (the only module that uses LangChain models)."""
+"""Build the Groq-backed model functions (the only module that uses LangChain models).
+
+`build_extractor` reads claim fields (feature 001); `build_medical_reviewer` answers one
+clinical consistency question per borderline line (feature 003).
+"""
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 
+from claims.adjudication_models import MedicalReviewAnswer, MedicalReviewRequest
+from claims.agents.adjudication_agent import MedicalReviewer
 from claims.agents.intake_agent import Extractor
 from claims.models import ClaimExtraction
 
@@ -35,3 +41,34 @@ def build_extractor(model: str, api_key: str) -> Extractor:
         return result
 
     return extract
+
+
+MEDICAL_REVIEW_PROMPT = (
+    "You review synthetic demo health insurance claims. You are given one procedure code with "
+    "its description and the diagnosis codes the provider linked to it. Answer only whether "
+    "the procedure is clinically consistent with those diagnoses. Do not decide payment, "
+    "coverage or amounts. List short concerns when you have doubts, and give a confidence "
+    "from 0.0 to 1.0. If you are not sure, say not consistent with low confidence."
+)
+
+
+def build_medical_reviewer(model: str, api_key: str) -> MedicalReviewer:
+    """Return a function that asks the model about one procedure and its diagnoses.
+
+    Only codes and descriptions are sent: never patient names, IDs, dates or policy numbers.
+    """
+    chat = ChatGroq(model=model, api_key=api_key, temperature=0)
+    structured = chat.with_structured_output(MedicalReviewAnswer, method="json_schema")
+
+    def review(request: MedicalReviewRequest) -> MedicalReviewAnswer:
+        result = structured.invoke(
+            [
+                SystemMessage(content=MEDICAL_REVIEW_PROMPT),
+                HumanMessage(content=request.model_dump_json()),
+            ]
+        )
+        if not isinstance(result, MedicalReviewAnswer):
+            raise ValueError("model did not return a medical review")
+        return result
+
+    return review

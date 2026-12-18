@@ -6,11 +6,24 @@
 
 ## Summary
 
-Extend the claim intake pipeline (feature 001) with two new agents and a reference database. The **Validation Agent** takes each validated Claim Record and compares its patient, provider and policy details with the `patientDetails`, `providerDetails` and `policyDetails` tables in SQLite. The **Report Agent** merges those results with the feature 001 field-format problems into one JSON Validation Report, prints a summary and saves the full report to a file. A LangGraph graph connects `intake -> validate -> report -> END`, and one CLI command runs it. The model name and Groq API key come from `.env`, as before.
+Extend the claim intake pipeline (feature 001) with two new agents and a reference database. The **Validation Agent** takes each validated Claim Record and compares its patient, provider and policy details with the `patientDetails`, `providerDetails` and `policyDetails` tables in SQLite. The **Report Agent** merges those results with the feature 001 field-format problems into one JSON Validation Report, prints a summary and saves the full report to a file. A LangGraph graph connects `intake -> validate -> report -> END`, and one CLI command runs it. The model name, Groq API key and claims folder (`input-folder`) come from `.env`.
 
 Database use: the standard library `sqlite3` only. Tests and quick runs use an in-memory database (`:memory:`); normal runs use a persistent SQLite file whose path is set in `.env`. The reference tables are read-only to the application; a separate seed script creates a synthetic demo database.
 
 Feature 001 code is reused unchanged (`run_intake`, `build_extractor`, models, validation). No existing module needs behavior changes.
+
+## Revision 2026-12-17: JSON intake, Groq usage and labeled counts
+
+Spec changes covered: spec 001 FR-013 (JSON claim files are read without the AI model, already built), spec 002 FR-001 (claims folder comes from the `input-folder` setting, already built) and spec 002 FR-018 (report and console state whether the Groq API was used, and show labeled claim counts, to build). Stack unchanged: Python, LangChain with Groq for free-text files only, LangGraph wiring, `sqlite3` in memory for tests and as a file for runs. The model name, Groq API key and `input-folder` come from `.env`; the model settings are optional when every claim file is JSON.
+
+Design for FR-018, kept to the smallest change:
+
+1. **Read method on intake** (`src/claims/models.py`, `src/claims/agents/intake_agent.py`): add `read_method: "json" | "groq" | None` to `IntakeInfo`. `process_file` sets `json` when `parse_json_claim` succeeds and `groq` when the extractor is called (success or failure, since the call was made); it stays `None` when the file could not be read, was empty, or had no model to send it to. `validate_extraction` and `invalid_record` take it as an optional argument. Feature 001 output shows the field too, which is harmless.
+2. **Report fields** (`src/claims/validation_models.py`, `src/claims/agents/report_agent.py`): `ClaimReportEntry.read_method` copied from `intake.read_method`; `ValidationReport.groq_api_used` (bool) and `groq_calls` (int, count of entries with `read_method == "groq"`), both computed in `build_report`.
+3. **Console summary** (`report_agent._summary`): replace the first line with labeled lines `Total claims: n`, `Valid claims: n`, `Invalid claims: n`, `Fields: v valid, i invalid`, then `Groq API used: no` or `Groq API used: yes (g of n files)`. The list of invalid claims gets the header `Invalid claim details:` so it does not clash with the `Invalid claims:` count. Last line stays `Report saved: <path>`.
+4. **Tests** (`tests/test_report_agent.py`, `tests/test_intake_agent.py`, `tests/test_validate_cli.py`): JSON-only run reports `Groq API used: no` and `groq_calls` 0; a mixed run with a fake extractor reports `yes (1 of 2 files)` and matching report fields; existing assertions on the old first line updated.
+
+No new module, dependency or agent. Constitution check unchanged (all PASS): the Groq call becomes rarer, and no key or claim content is printed.
 
 ## Technical Context
 

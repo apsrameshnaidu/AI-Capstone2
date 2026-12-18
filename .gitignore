@@ -16,6 +16,9 @@ dist/
 data/*.db
 !data/demo-reference.db
 reports/
+# Adjudication and payment data (features 003 and 004; may hold claim data)
+data/checkpoints.db*
+remittances/
 
 # OS
 .DS_Store

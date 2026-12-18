@@ -11,103 +11,22 @@ user-invocable: true
 disable-model-invocation: false
 ---
 
+Check the requirements quality of the current feature's spec. Do not tick items for the reviewer.
 
-Take folder path as "C:\Users\hemaravishankar.t\Documents\claims_intake" And, schema format should be as below:
+For every feature:
+- inputs, outputs, exit codes and error messages are defined and testable
+- each requirement has a success and a failure scenario that can be tested offline
+- only synthetic data; no PHI in logs, reports or model calls; secrets only in .env
 
-{
-  "claim_id": "CLM-2026-00001",
-  "claim_type": "outpatient",
-  "status": "approved",
-  "submitted_date": "2026-11-18",
-  "service_date_start": "2026-11-15",
-  "service_date_end": "2026-11-15",
-  "currency": "INR",
-  "patient": {
-    "patient_id": "PAT-10492",
-    "name": "Ananya Rao",
-    "date_of_birth": "1992-04-22",
-    "gender": "F",
-    "policy": {
-      "policy_number": "POL-IND-000001",
-      "plan_name": "Comprehensive Care Plus",
-      "insurer_name": "StarShield Health",
-      "settlement_mode": "reimbursement",
-      "deductible_remaining": 1500.00,
-      "copay_percentage": 10
-    }
-  },
-  "provider": {
-    "provider_id": "PRV-5555",
-    "name": "Apex Diagnostic & Specialty Clinic",
-    "npi_or_reg_id": "REG-TS-55412",
-    "specialty": "Internal Medicine",
-    "in_network": true,
-    "address": {
-      "street": "14 Jubilee Hills Road",
-      "city": "Hyderabad",
-      "state": "Telangana",
-      "postal_code": "500033",
-      "country": "IN"
-    }
-  },
-  "diagnoses": [
-    {
-      "sequence": 1,
-      "code_system": "ICD-10",
-      "code": "J06.9",
-      "description": "Acute upper respiratory infection, unspecified"
-    },
-    {
-      "sequence": 2,
-      "code_system": "ICD-10",
-      "code": "R50.9",
-      "description": "Fever, unspecified"
-    }
-  ],
-  "line_items": [
-    {
-      "line_number": 1,
-      "service_code_system": "CPT",
-      "service_code": "99213",
-      "description": "Office outpatient visit, established patient",
-      "quantity": 1,
-      "unit_charge": 1200.00,
-      "total_charge": 1200.00,
-      "diagnosis_pointers": [1, 2],
-      "adjudication": {
-        "allowed_amount": 1100.00,
-        "deductible_applied": 500.00,
-        "copay_applied": 60.00,
-        "plan_paid": 540.00,
-        "patient_responsibility": 660.00,
-        "adjustment_reason_codes": ["CO-45"]
-      }
-    },
-    {
-      "line_number": 2,
-      "service_code_system": "CPT",
-      "service_code": "87880",
-      "description": "Infectious agent antigen detection; Streptococcus, group A",
-      "quantity": 1,
-      "unit_charge": 950.00,
-      "total_charge": 950.00,
-      "diagnosis_pointers": [1],
-      "adjudication": {
-        "allowed_amount": 950.00,
-        "deductible_applied": 0.00,
-        "copay_applied": 95.00,
-        "plan_paid": 855.00,
-        "patient_responsibility": 95.00,
-        "adjustment_reason_codes": []
-      }
-    }
-  ],
-  "totals": {
-    "total_billed": 2150.00,
-    "total_allowed": 2050.00,
-    "total_plan_paid": 1395.00,
-    "total_patient_responsibility": 755.00
-  }
-}
+Intake and validation (001, 002):
+- every claim schema field has a format rule, and which fields intake owns versus adjudication is clear
+- JSON versus Groq reading is defined, including model failures
+- each reference field and how it is compared (case, spaces, numbers, dates) is defined
+- the report lists valid and invalid fields per claim, the totals and Groq usage
 
-all the fields should be validated against the respective tables in the database. If any field is invalid, it should be marked as invalid in the final report. The final report should be generated in JSON format with all the valid and invalid fields clearly indicated.
+Adjudication and payment (003, 004):
+- every rule has an order, an effect from decisionRules and a reason code
+- pricing is defined to the cent, with rounding and deductible carry-over
+- pay, pend and reject do not overlap; every pend path says how a reviewer resumes it
+- the model is limited to codes only, can only pend, and has a confidence threshold
+- payee rules, the no-payee refusal and the remittance contents are defined; payments are instructions only

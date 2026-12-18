@@ -35,4 +35,4 @@
 - JSON and Markdown are named because they are the user's stated input and output formats, not implementation choices.
 - Revision 2026-12-14: FR-012 and the Field Validation Rules table add value checks for every field. ICD-10, CPT and HCPCS are named because they are the claim's code systems (domain terms), not implementation choices.
 - Code checks are format only; whether a code exists or is covered is left to Claim Adjudication.
-- Revision 2026-12-14 (input folder): FR-001 names `C:\Users\prakash.patil\Documents\claims_intake` as the claims folder, at the user's request. The path is a user requirement, not an implementation detail; it is set in the local `.env`, so committed code stays portable.
+- Revision 2026-12-14 (input folder): FR-001 names `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` as the claims folder, at the user's request. The path is a user requirement, not an implementation detail; it is set in the local `.env`, so committed code stays portable.

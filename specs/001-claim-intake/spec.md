@@ -10,7 +10,11 @@
 
 **Revision 2026-12-14**: "Create an agent which will read the md files from folder and will convert that into json format and validate all the fields and print in the console." Every claim field now gets a value check, not only the required ones (FR-012).
 
-**Revision 2026-12-14 (input folder)**: "Create an agent which will read the md files from folder "C:\Users\prakash.patil\Documents\claims_intake" and will convert that into json format and validate all the fields and print in the console." The claims folder is now named explicitly (FR-001).
+**Revision 2026-12-14 (input folder)**: "Create an agent which will read the md files from folder "C:\Users\rameshnaidu.sunkari\Documents\claims_intake" and will convert that into json format and validate all the fields and print in the console." The claims folder is now named explicitly (FR-001).
+
+**Revision 2026-12-17 (JSON claims without the AI model)**: "Do we really need a Groq LLM call for this project?" Claim files that already hold the claim as JSON are now read directly, with no AI model call; the model is used only for files that are not JSON (FR-013). The model settings in `.env` become optional.
+
+**Revision 2026-12-17 (fenced JSON with a heading)**: Claim files that start with a heading (for example `# Claim CLM-2026-88490`) and then hold the JSON in a fenced block were not recognized as JSON. They were sent to Groq, and a 100-file run hit `RateLimitError`. FR-013 now accepts exactly one fenced JSON block with other text around it. A file with several fenced blocks still goes to the AI model.
 
 ## Overview
 
@@ -84,7 +88,7 @@ After intake finishes, the Intake Agent passes its response to the Output Agent,
 
 ### Functional Requirements
 
-- **FR-001**: The Intake Agent MUST read every file with the `.md` extension (not subfolders) from the claims folder `C:\Users\prakash.patil\Documents\claims_intake`, which is the default when the program is run with no folder argument. The user MAY pass a different folder path, absolute or relative, on the command line, which takes priority. The folder is configured on the user's machine (the local `.env` file), not hard-coded in committed code; on a machine where it is not configured, the default is `documents/claims_intake` in the project.
+- **FR-001**: The Intake Agent MUST read every file with the `.md` extension (not subfolders) from the claims folder `C:\Users\rameshnaidu.sunkari\Documents\claims_intake`, which is the default when the program is run with no folder argument. The user MAY pass a different folder path, absolute or relative, on the command line, which takes priority. The folder is configured on the user's machine (the local `.env` file), not hard-coded in committed code; on a machine where it is not configured, the default is `documents/claims_intake` in the project.
 - **FR-002**: The Intake Agent MUST convert each `.md` file, read as a whole, into one JSON claim record containing the claim fields listed under Key Entities. A claim file MUST NOT be divided into multiple `.md` files or into multiple records, and the system MUST NOT create, split or modify any `.md` file in the input folder.
 - **FR-003**: Each claim record MUST include the name of the source file it came from, in `intake.source_file`.
 - **FR-004**: The Intake Agent MUST check each record for required fields and valid values, and MUST mark each record as valid or invalid with a list of problems, in `intake.status` and `intake.problems`.
@@ -96,6 +100,7 @@ After intake finishes, the Intake Agent passes its response to the Output Agent,
 - **FR-010**: The system MUST NOT write member details from claim files to log files; printing claim records to the screen is the intended output.
 - **FR-011**: Each agent MUST have basic automated tests covering its main success path and at least one failure case, with no live AI model calls in tests.
 - **FR-012**: The Intake Agent MUST check the value of every claim field that is present, required or not, using the rules in the Field Validation Rules table. Each problem MUST name the field and the reason, and all problems in a record MUST be reported together. Field checks MUST be plain code, not left to the AI model.
+- **FR-013**: When a claim file's content is a JSON object in the claim schema (on its own, or inside exactly one fenced code block, which other Markdown text such as a heading may surround), the Intake Agent MUST read it directly, without calling the AI model, and then apply the same field checks (FR-004, FR-012). Only intake-owned fields are taken: claim `status`, line `adjudication` and the totals other than `total_billed` stay `null`. Files that are not JSON MUST still be converted by the AI model. If no model is configured, the program MUST still run: JSON files are processed, a note is printed on stderr, and each non-JSON file is marked invalid with the reason that no AI model is configured.
 
 ### Field Validation Rules
 
@@ -157,7 +162,7 @@ Placeholder text such as "N/A", "unknown" or "-" counts as not present.
 ## Assumptions
 
 - Each `.md` file holds exactly one claim and is processed as one unit; files are never split.
-- Claim files to process are placed in `C:\Users\prakash.patil\Documents\claims_intake`. The project's `documents/claims_intake` folder holds only synthetic sample claims used for demos and as the fallback default on other machines.
+- Claim files to process are placed in `C:\Users\rameshnaidu.sunkari\Documents\claims_intake`. The project's `documents/claims_intake` folder holds only synthetic sample claims used for demos and as the fallback default on other machines.
 - Claim files may be in any reasonable Markdown layout (labeled lines, headings or a table); the Intake Agent is responsible for finding the fields regardless of layout.
 - All claim files used in development and testing are synthetic. No real member data or PHI is used.
 - The program runs from the command line; there is no web interface (per the constitution).

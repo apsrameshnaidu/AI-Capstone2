@@ -9,6 +9,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from claims.agents.intake_agent import Extractor
 from claims.config import (
     ConfigError,
     load_input_folder,
@@ -21,6 +22,19 @@ from claims.reference_db import ReferenceDbError, check_schema, connect
 from claims.validation_graph import build_validation_graph
 
 DEFAULT_FOLDER = Path("documents") / "claims_intake"
+
+
+def _extractor_or_none() -> Extractor | None:
+    """Return the AI field extractor, or None (with a note) when no model is configured.
+
+    Without a model, JSON claim files are still read; other files are reported invalid.
+    """
+    try:
+        settings = load_settings()
+    except ConfigError as exc:
+        print(f"Note: {exc}; only JSON claim files can be read.", file=sys.stderr)
+        return None
+    return build_extractor(settings.model, settings.api_key)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,11 +56,6 @@ def main(argv: list[str] | None = None) -> int:
     if not folder.is_dir():
         print(f"Error: folder not found: {folder}", file=sys.stderr)
         return 1
-    try:
-        settings = load_settings()
-    except ConfigError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 2
 
     database = load_reference_db()
     try:
@@ -57,8 +66,9 @@ def main(argv: list[str] | None = None) -> int:
         return 3
 
     try:
-        extract = build_extractor(settings.model, settings.api_key)
-        graph = build_validation_graph(extract, conn, load_reports_folder(), str(database))
+        graph = build_validation_graph(
+            _extractor_or_none(), conn, load_reports_folder(), str(database)
+        )
         graph.invoke({"folder": str(folder)})
     finally:
         conn.close()
