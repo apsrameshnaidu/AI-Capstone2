@@ -73,7 +73,7 @@
 
 ## 10. Named claims folder (spec FR-001 revision 2026-12-14)
 
-- **Decision**: Keep the folder in the local `.env` as `input-folder='C:\Users\prakash.patil\Documents\claims_intake'` (done in Phase 9), with `documents/claims_intake` as the fallback.
+- **Decision**: Keep the folder in the local `.env` as `input-folder='C:\Users\rameshnaidu.sunkari\Documents\claims_intake'` (done in Phase 9), with `documents/claims_intake` as the fallback.
 - **Rationale**: Meets FR-001 on the user's machine exactly; keeps the user name out of committed code and lets the CLI run on other machines (checklists/external-folder.md CHK010, CHK019).
 - **Alternatives considered**: Hard-coding the path as `DEFAULT_FOLDER` in `cli.py` (same behavior locally, but commits a personal path and breaks elsewhere).
 - **Live-run note**: Values are copied as written, so prose such as "billed once" gives a quantity of `once`, which fails the whole-number rule. Sample files should state numbers as digits; widening the rule to number words would need a spec change.

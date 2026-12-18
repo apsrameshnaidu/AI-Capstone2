@@ -53,7 +53,7 @@ Summary: 3 files, 2 valid, 1 invalid
 |------|---------|
 | 0 | Run completed (even if some claims are invalid or the folder has no `.md` files) |
 | 1 | Folder missing or unreadable |
-| 2 | Configuration error (`model` or `groq-api-key` missing from `.env`) |
+| 2 | No longer used (spec 001 FR-013, 2026-12-17). A missing `model` or `groq-api-key` prints `Note: missing '<key>' in .env; only JSON claim files can be read.` on stderr and the run continues; non-JSON claim files are marked invalid |
 
 ## Errors (stderr)
 

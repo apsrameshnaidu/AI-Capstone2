@@ -45,17 +45,26 @@ class ReferenceDbError(Exception):
     """Raised when the reference database or one of its tables cannot be used."""
 
 
-def connect(path: str | Path = ":memory:", *, read_only: bool = True) -> sqlite3.Connection:
-    """Open the reference database. Rows can be read by column name."""
+def connect(
+    path: str | Path = ":memory:", *, read_only: bool = True, check_same_thread: bool = True
+) -> sqlite3.Connection:
+    """Open the reference database. Rows can be read by column name.
+
+    `check_same_thread=False` lets LangGraph worker threads use the connection (feature 003).
+    """
     if str(path) == ":memory:":
-        conn = sqlite3.connect(":memory:")
+        conn = sqlite3.connect(":memory:", check_same_thread=check_same_thread)
     else:
         file = Path(path)
         if not file.is_file():
             raise ReferenceDbError(f"reference database not found: {file}")
         mode = "ro" if read_only else "rw"
         try:
-            conn = sqlite3.connect(f"{file.resolve().as_uri()}?mode={mode}", uri=True)
+            conn = sqlite3.connect(
+                f"{file.resolve().as_uri()}?mode={mode}",
+                uri=True,
+                check_same_thread=check_same_thread,
+            )
         except sqlite3.Error as exc:
             raise ReferenceDbError(f"reference database cannot be opened: {file}") from exc
     conn.row_factory = sqlite3.Row

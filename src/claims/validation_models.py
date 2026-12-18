@@ -63,6 +63,7 @@ class ClaimReportEntry(BaseModel):
     claim_id: str | None = None
     status: Literal["valid", "invalid"]
     intake: IntakeInfo
+    read_method: Literal["json", "groq"] | None = None
     sections: list[SectionResult] = Field(default_factory=list)
     valid_fields: list[ReportField] = Field(default_factory=list)
     invalid_fields: list[ReportField] = Field(default_factory=list)
@@ -84,5 +85,7 @@ class ValidationReport(BaseModel):
     generated_at: str
     claims_folder: str
     reference_database: str
+    groq_api_used: bool = False
+    groq_calls: int = 0
     totals: ReportTotals
     claims: list[ClaimReportEntry] = Field(default_factory=list)

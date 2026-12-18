@@ -24,6 +24,9 @@ API_KEY_ENV_VAR = "GROQ_API_KEY"
 INPUT_FOLDER_ENV_VAR = "CLAIMS_INPUT_FOLDER"
 REFERENCE_DB_ENV_VAR = "CLAIMS_REFERENCE_DB"
 REPORTS_FOLDER_ENV_VAR = "CLAIMS_REPORTS_FOLDER"
+CLAIMS_DB_ENV_VAR = "CLAIMS_CLAIMS_DB"
+CHECKPOINT_DB_ENV_VAR = "CLAIMS_CHECKPOINT_DB"
+REMITTANCES_FOLDER_ENV_VAR = "CLAIMS_REMITTANCES_FOLDER"
 
 
 class ConfigError(Exception):
@@ -105,3 +108,18 @@ def load_reference_db(env_path: Path | None = None) -> Path:
 def load_reports_folder(env_path: Path | None = None) -> Path:
     """Return the folder for saved reports from `reports-folder` in .env (default reports)."""
     return _path_setting("reports-folder", REPORTS_FOLDER_ENV_VAR, "reports", env_path)
+
+
+def load_claims_db(env_path: Path | None = None) -> Path:
+    """Return the adjudication database file (`claims-db` in .env, default data/claims.db)."""
+    return _path_setting("claims-db", CLAIMS_DB_ENV_VAR, "data/claims.db", env_path)
+
+
+def load_checkpoint_db(env_path: Path | None = None) -> Path:
+    """Return the paused-claim checkpoint file (`checkpoint-db`, default data/checkpoints.db)."""
+    return _path_setting("checkpoint-db", CHECKPOINT_DB_ENV_VAR, "data/checkpoints.db", env_path)
+
+
+def load_remittances_folder(env_path: Path | None = None) -> Path:
+    """Return the remittance advice folder (`remittances-folder`, default remittances)."""
+    return _path_setting("remittances-folder", REMITTANCES_FOLDER_ENV_VAR, "remittances", env_path)

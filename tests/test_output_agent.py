@@ -40,7 +40,12 @@ def test_json_is_nested_with_intake_first_and_nulls() -> None:
     body = text.split("===\n", 1)[1].rsplit("\n\nSummary:", 1)[0]
     data = json.loads(body)
     assert next(iter(data)) == "intake"
-    assert data["intake"] == {"source_file": "a.md", "status": "valid", "problems": []}
+    assert data["intake"] == {
+        "source_file": "a.md",
+        "status": "valid",
+        "problems": [],
+        "read_method": None,
+    }
     assert data["status"] is None
     assert data["line_items"][0]["adjudication"] is None
     assert data["totals"]["total_allowed"] is None

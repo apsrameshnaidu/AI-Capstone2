@@ -136,6 +136,9 @@ def test_input_folder_from_environment_variable(
 def no_path_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(config.REFERENCE_DB_ENV_VAR, raising=False)
     monkeypatch.delenv(config.REPORTS_FOLDER_ENV_VAR, raising=False)
+    monkeypatch.delenv(config.CLAIMS_DB_ENV_VAR, raising=False)
+    monkeypatch.delenv(config.CHECKPOINT_DB_ENV_VAR, raising=False)
+    monkeypatch.delenv(config.REMITTANCES_FOLDER_ENV_VAR, raising=False)
 
 
 def test_reference_db_and_reports_folder_from_env_file(
@@ -165,3 +168,30 @@ def test_path_defaults_resolve_against_project_root(tmp_path: Path, no_path_sett
     env.write_text("model=m\n", encoding="utf-8")
     assert config.load_reference_db(env) == config.PROJECT_ROOT / "data" / "reference.db"
     assert config.load_reports_folder(env) == config.PROJECT_ROOT / "reports"
+
+
+def test_adjudication_paths_default_to_data_folder(tmp_path: Path, no_path_settings: None) -> None:
+    env = tmp_path / ".env"
+    env.write_text("model=m\n", encoding="utf-8")
+    assert config.load_claims_db(env) == config.PROJECT_ROOT / "data" / "claims.db"
+    assert config.load_checkpoint_db(env) == config.PROJECT_ROOT / "data" / "checkpoints.db"
+
+
+def test_adjudication_paths_from_env_file(tmp_path: Path, no_path_settings: None) -> None:
+    env = tmp_path / ".env"
+    claims, checkpoints = tmp_path / "c.db", tmp_path / "k.db"
+    env.write_text(f"claims-db={claims}\ncheckpoint-db={checkpoints}\n", encoding="utf-8")
+    assert config.load_claims_db(env) == claims
+    assert config.load_checkpoint_db(env) == checkpoints
+
+
+def test_remittances_folder_default_environment_and_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_path_settings: None
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text("model=m\n", encoding="utf-8")
+    assert config.load_remittances_folder(env) == config.PROJECT_ROOT / "remittances"
+    monkeypatch.setenv(config.REMITTANCES_FOLDER_ENV_VAR, str(tmp_path / "env-rem"))
+    assert config.load_remittances_folder(env) == tmp_path / "env-rem"
+    env.write_text(f"remittances-folder={tmp_path / 'rem'}\n", encoding="utf-8")
+    assert config.load_remittances_folder(env) == tmp_path / "rem"  # .env wins

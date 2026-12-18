@@ -1,3 +1,5 @@
+aiosqlite==0.22.1
+    # via langgraph-checkpoint-sqlite
 annotated-types==0.8.0
     # via pydantic
 anyio==4.16.0
@@ -72,13 +74,18 @@ langgraph==1.3.1
 langgraph-checkpoint==4.3.2
     # via
     #   langgraph
+    #   langgraph-checkpoint-sqlite
     #   langgraph-prebuilt
+langgraph-checkpoint-sqlite==3.2.0
+    # via claims
 langgraph-prebuilt==1.1.3
     # via langgraph
 langgraph-sdk==0.4.15
     # via langgraph
 langsmith==0.16.10
     # via langchain-core
+meteorjson==3.13.0
+    # via langgraph-checkpoint-sqlite
 orjson==3.13.0
     # via
     #   langgraph-sdk
@@ -112,6 +119,8 @@ sniffio==1.3.1
     # via
     #   groq
     #   langsmith
+sqlite-vec==0.1.9
+    # via langgraph-checkpoint-sqlite
 tenacity==9.2.1
     # via langchain-core
 truststore==0.10.5 ; sys_platform != 'emscripten'

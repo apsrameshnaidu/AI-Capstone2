@@ -3,8 +3,9 @@
 import sqlite3
 from pathlib import Path
 
+from claims.adjudication_ref import ADJUDICATION_COLUMNS
 from claims.reference_db import COLUMNS
-from claims.seed_reference import create_schema, main, seed_demo_data
+from claims.seed_reference import create_schema, main, seed_adjudication_data, seed_demo_data
 
 
 def test_create_schema_makes_three_tables_with_columns() -> None:
@@ -52,4 +53,22 @@ def test_sample_claim_rows_are_seeded_by_main(tmp_path: Path) -> None:
     providers = conn.execute('SELECT 1 FROM "providerDetails" WHERE provider_id = "PRV-3091"')
     policies = conn.execute('SELECT 1 FROM "policyDetails" WHERE policy_number = "POL-IND-773910"')
     assert providers.fetchone() and policies.fetchone()
+    conn.close()
+
+
+def test_adjudication_tables_created_and_seeded() -> None:
+    conn = sqlite3.connect(":memory:")
+    create_schema(conn)
+    seed_adjudication_data(conn)
+    for table, columns in ADJUDICATION_COLUMNS.items():
+        found = [row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')]
+        assert found == list(columns)
+        assert conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0] > 0
+
+
+def test_main_seeds_adjudication_tables(tmp_path: Path) -> None:
+    path = tmp_path / "ref.db"
+    assert main([str(path)]) == 0
+    conn = sqlite3.connect(path)
+    assert conn.execute('SELECT COUNT(*) FROM "decisionRules"').fetchone()[0] == 10
     conn.close()

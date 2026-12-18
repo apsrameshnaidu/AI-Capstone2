@@ -19,7 +19,7 @@ class IntakeState(TypedDict, total=False):
     printed: str
 
 
-def build_graph(extract: Extractor, write: Callable[[str], None] = print):
+def build_graph(extract: Extractor | None, write: Callable[[str], None] = print):
     """Compile the graph START -> intake -> output -> END."""
 
     def intake_node(state: IntakeState) -> IntakeState:

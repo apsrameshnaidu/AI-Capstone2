@@ -249,13 +249,13 @@ description: "Task list for the Claim Intake Agents feature"
 
 ## Phase 11: Named claims folder (spec FR-001 revision 2026-12-14)
 
-**Purpose**: The spec names `C:\Users\prakash.patil\Documents\claims_intake` as the claims folder. Phase 9 already makes it the default through `input-folder` in the local `.env` (plan revision, research.md section 10), so no production code changes. These tasks fix the sample that failed the last live run, align the docs and confirm the folder setting before the remaining live checks T060 and T061.
+**Purpose**: The spec names `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` as the claims folder. Phase 9 already makes it the default through `input-folder` in the local `.env` (plan revision, research.md section 10), so no production code changes. These tasks fix the sample that failed the last live run, align the docs and confirm the folder setting before the remaining live checks T060 and T061.
 
 **Independent Test**: T064 prints the Documents folder path and `True` without calling the model; then T060 and T061 pass.
 
 - [X] T062 [P] [US1] (Not applicable 2026-12-14: the user deleted the project's `documents/claims_intake` folder; not recreated.) In `documents/claims_intake/claim_003.md` replace "billed once at ₹2,400.00 for a line total of ₹2,400.00" with "billed with quantity 1 at ₹2,400.00 each, for a line total of ₹2,400.00", so the extracted quantity is a digit (research.md section 10 "Live-run note"). Change nothing else in the file
 - [X] T063 [P] [US2] Align docs with FR-001: in `specs/001-claim-intake/quickstart.md` show the `.env` line as `input-folder='C:\Users\<user>\Documents\claims_intake'` and the run comment as "reads the claims folder from .env (Documents\claims_intake), else documents/claims_intake"; in `specs/001-claim-intake/contracts/cli.md` add that on the user's machine the default is `C:\Users\<user>\Documents\claims_intake` via `.env`. Use `<user>` in both, not the real user name
-- [X] T064 [P] [US2] Confirm the folder setting without calling the model: run `uv run python -c "from claims.config import load_input_folder as f; p = f(); print(p, p.is_dir())"` and check it prints `C:\Users\prakash.patil\Documents\claims_intake True`; if not, fix the `input-folder` line in the local `.env` (never print other `.env` values)
+- [X] T064 [P] [US2] Confirm the folder setting without calling the model: run `uv run python -c "from claims.config import load_input_folder as f; p = f(); print(p, p.is_dir())"` and check it prints `C:\Users\rameshnaidu.sunkari\Documents\claims_intake True`; if not, fix the `input-folder` line in the local `.env` (never print other `.env` values)
 
 **Checkpoint**: then run T060 (after T062) and T061 (after T064); the user has confirmed the files in the Documents folder are synthetic
 

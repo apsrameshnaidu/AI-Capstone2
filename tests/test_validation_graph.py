@@ -27,5 +27,5 @@ def test_graph_runs_end_to_end(tmp_path: Path) -> None:
     assert len(state["validation_response"].claims) == 1
     assert state["report"].totals.claims_checked == 1
     assert Path(state["report_path"]).is_file()
-    assert "Validated 1 claims" in state["printed"]
+    assert "Total claims: 1" in state["printed"]
     assert lines == [state["printed"]]

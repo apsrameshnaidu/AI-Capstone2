@@ -6,7 +6,15 @@
 
 **Status**: Draft
 
-**Input**: User description: "Create an agent which will read the md files from folder `C:\Users\hemaravishankar.t\Documents\claims_intake` and will convert that into json format and validate all the fields, validate policy details against policyDetails table and validate provider details against providerDetails table and validate patient details against patientDetails table and finally generate a report in json format with all the valid and invalid fields."
+**Input**: User description: "Create an agent which will read the md files from folder `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` and will convert that into json format and validate all the fields, validate policy details against policyDetails table and validate provider details against providerDetails table and validate patient details against patientDetails table and finally generate a report in json format with all the valid and invalid fields."
+
+**Revision 2026-12-17 (input folder)**: The claims folder in FR-001 is now `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` (was `C:\Users\hemaravishankar.t\Documents\claims_intake`). No other requirement changes. The folder is read from `input-folder` in the local `.env`, so no code change is needed.
+
+**Revision 2026-12-17 (output)**: Same request, with the output spelled out: "1. Generate output result in a file. 2. Print whether Groq API is used or not. 3. Print total claims, valid claims and invalid claims." Items 1 and 3 are already required (FR-010). Item 2 is new: the console and the report state whether the Groq API was used in the run and for how many claim files (FR-018). This follows spec 001 FR-013, where JSON claim files are read without the AI model.
+
+**Revision 2026-12-17 (input-folder setting)**: The request now says "read the md files from input-folder" instead of naming a path. FR-001 now names the `input-folder` setting as the source of the claims folder, so the spec no longer depends on one user's machine. The code already works this way; no code change.
+
+**Revision 2026-12-17 (100-claim sample dataset)**: Request: "Based on the 100 claims in assets/claims.json, update the tables with sample data so that 80 claims are valid and 20 are invalid." The seed script now also loads synthetic rows for that dataset (`sample_reference_data.py`). 80 claims match their rows. For the other 20, the rows were changed or left out on purpose, for reasons listed in `INVALID_CLAIMS`: patient or policy not found, birth date, name, plan or deductible mismatch, coverage ended, policy owned by another patient. No requirement changes; the validation rules are unchanged.
 
 ## Overview
 
@@ -24,6 +32,10 @@ The flow for one run is:
 
 - Q: Where do the policyDetails, providerDetails and patientDetails tables live? → A: In one local SQLite database file with three tables named `policyDetails`, `providerDetails` and `patientDetails`.
 - Q: Where does the JSON report go? → A: A short summary is printed to the console and the full report is saved as one JSON file for the whole run.
+
+### Session 2026-12-17
+
+- Q: The request says "all the fields should be validated against the respective tables", but only `patientDetails`, `providerDetails` and `policyDetails` exist. How are the other fields checked? → A: Only the patient, policy and provider sections are checked against tables. Top-level claim fields, `diagnoses` and `line_items` get the feature 001 format and arithmetic checks only, and no new reference tables are added. Every field still appears in the report as valid or invalid, and the report shows whether each result came from a format check or a reference check (FR-017).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -61,6 +73,8 @@ After all claims are checked, the agent builds one JSON report that lists, for e
 2. **Given** a claim with two invalid fields, **When** the report is generated, **Then** the claim's entry lists each invalid field with its path, the reason, the claim value and (for reference checks) the stored value, and lists the valid fields separately.
 3. **Given** the run completes, **When** the console output is read, **Then** it shows the summary counts, the list of invalid claims with their invalid field paths and the path of the saved report file.
 4. **Given** a claim file that could not be read or converted, **When** the report is generated, **Then** the claim appears in the report as invalid with the reason, and the other claims are still reported.
+5. **Given** a run where every claim file is JSON, **When** the console output is read, **Then** it says the Groq API was not used; **given** a run where 1 of 3 files is free text, **Then** it says the Groq API was used for 1 of 3 files. The saved report records the same.
+6. **Given** any run, **When** the console output is read, **Then** it shows the total claims, valid claims and invalid claims as three labeled counts.
 
 ---
 
@@ -96,7 +110,7 @@ The user runs one command on the claims folder and gets the console summary and 
 
 ### Functional Requirements
 
-- **FR-001**: The agent MUST read every `.md` file (not subfolders) from the claims folder `C:\Users\hemaravishankar.t\Documents\claims_intake`, which is the default when no folder argument is given. The user MAY pass a different folder on the command line, which takes priority. The folder is configured in the local `.env`, not hard-coded in committed code.
+- **FR-001**: The agent MUST read every `.md` file (not subfolders) from the claims folder named by the `input-folder` setting in the local `.env` (or the `CLAIMS_INPUT_FOLDER` environment variable), which is the default when no folder argument is given. The user MAY pass a different folder on the command line, which takes priority. If neither is given, the project folder `documents/claims_intake` is used. No machine-specific folder path is written in committed code.
 - **FR-002**: The agent MUST convert each claim file into one JSON claim record and check the format of every field, using the intake behavior and the nested claim schema of feature 001 (`specs/001-claim-intake/spec.md`, FR-002 and FR-012). This feature MUST reuse that behavior and MUST NOT duplicate it.
 - **FR-003**: The agent MUST validate the patient details of each claim against the `patientDetails` table. The patient is found by `patient.patient_id`. Once found, `patient.name`, `patient.date_of_birth` and `patient.gender` are each compared with the stored values.
 - **FR-004**: The agent MUST validate the provider details of each claim against the `providerDetails` table. The provider is found by `provider.provider_id`, or by `provider.npi_or_reg_id` when no `provider_id` is present. Once found, `provider.name`, `provider.npi_or_reg_id`, `provider.specialty`, `provider.in_network` and the address fields (`street`, `city`, `state`, `postal_code`, `country`) are each compared with the stored values.
@@ -105,6 +119,8 @@ The user runs one command on the claims folder and gets the console summary and 
 - **FR-007**: Text comparisons MUST ignore case and extra spaces. Numbers MUST be compared by value (within 0.01 for amounts). Dates MUST be compared as dates. Booleans MUST be compared as booleans.
 - **FR-008**: Each invalid field MUST report its full field path, a reason, the claim value and, for reference checks, the stored value. All problems in a claim MUST be reported together, not only the first.
 - **FR-009**: The agent MUST generate one Validation Report in JSON for the run. The report MUST contain run totals and, for each claim, its source file, `claim_id`, an overall status (`valid` or `invalid`), the list of valid fields, the list of invalid fields, and the three reference sections (patient, provider, policy) with their lookup identifier, lookup result and field results, plus the field-format problems from feature 001. A claim is valid only when it has no invalid fields from either kind of check.
+- **FR-017**: Reference-table checks MUST cover only the patient, policy and provider sections (FR-003 to FR-005). Top-level claim fields (`claim_id`, `claim_type`, `currency`, `submitted_date`, service dates), `diagnoses` and `line_items` MUST be checked by the feature 001 format and arithmetic rules only. This feature MUST NOT add reference tables for diagnosis codes, service codes or other claim fields. Each field result in the report MUST show which kind of check produced it (format or reference).
+- **FR-018**: The agent MUST record, for each claim, how its file was read: `json` (parsed directly, no AI model call) or `groq` (sent to the Groq API), or neither when the file could not be read. The console summary MUST state whether the Groq API was used in the run, as `Groq API used: no` or `Groq API used: yes (<n> of <total> files)`, and MUST show `Total claims`, `Valid claims` and `Invalid claims` as labeled counts. The saved report MUST record the same information: a run-level `groq_api_used` (true or false) and `groq_calls` count, and each claim entry's `read_method`. The API key and claim contents MUST NOT be printed.
 - **FR-010**: The agent MUST save the report as one JSON file per run in a reports folder, with the run date and time in the file name so that earlier reports are not overwritten, and MUST print a summary to the console (totals, the invalid claims with their invalid field paths, and the saved file path). The reports folder is configurable and defaults to a `reports` folder in the project.
 - **FR-011**: The reference tables MUST be read-only for this feature. The agent MUST NOT insert, update or delete reference records.
 - **FR-012**: The location of the reference database MUST be configurable in the local `.env`, with a project default for demos. If the database file or any of the three tables is missing, the agent MUST stop with a clear error and a non-zero exit code before reporting any claim.
@@ -122,7 +138,7 @@ The user runs one command on the claims folder and gets the console summary and 
 - **Field Result**: the outcome of one field check: `field` (full path), `status` (`valid`, `invalid`, `not_provided`, `not_checked`), `reason` (for invalid), `claim_value`, `reference_value`.
 - **Section Result**: the outcome for patient, provider or policy: `lookup_key`, `lookup_value`, `record_found` (true or false), `status` (`valid` or `invalid`), `reason`, and the list of Field Results.
 - **Claim Report Entry**: one claim in the report: `source_file`, `claim_id`, `status`, `intake` (the feature 001 result), the three Section Results, `valid_fields`, `invalid_fields`.
-- **Validation Report**: the JSON for the run: `generated_at`, `claims_folder`, `reference_database`, `totals` (claims checked, valid claims, invalid claims, valid fields, invalid fields) and the list of Claim Report Entries.
+- **Validation Report**: the JSON for the run: `generated_at`, `claims_folder`, `reference_database`, `groq_api_used`, `groq_calls`, `totals` (claims checked, valid claims, invalid claims, valid fields, invalid fields) and the list of Claim Report Entries, each with its `read_method` (FR-018).
 
 ## Success Criteria *(mandatory)*
 
@@ -135,6 +151,7 @@ The user runs one command on the claims folder and gets the console summary and 
 - **SC-005**: A folder of 10 claim files with a database of up to 1,000 rows per table is validated and reported in under 1 minute.
 - **SC-006**: All automated tests for this feature pass without network access and without a real reference database.
 - **SC-007**: Running the command twice never overwrites an earlier report file.
+- **SC-008**: In 100% of runs, the console and the saved report agree on whether the Groq API was used and on the number of files sent to it, and a run on JSON-only claim files reports `Groq API used: no`.
 
 ## Assumptions
 

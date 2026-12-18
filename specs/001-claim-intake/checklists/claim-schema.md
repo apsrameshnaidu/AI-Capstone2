@@ -1,6 +1,6 @@
 # Claim Schema Checklist: Claim Intake Agents
 
-**Purpose**: Check that the requirements are complete, clear and consistent for converting claim files from `C:\Users\prakash.patil\Documents\claims_intake` into the new nested claim JSON schema (claim, patient and policy, provider and address, diagnoses, line items with adjudication, totals) supplied on 2026-12-14.
+**Purpose**: Check that the requirements are complete, clear and consistent for converting claim files from `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` into the new nested claim JSON schema (claim, patient and policy, provider and address, diagnoses, line items with adjudication, totals) supplied on 2026-12-14.
 **Created**: 2026-12-14
 **Feature**: [spec.md](../spec.md)
 
@@ -54,7 +54,7 @@
 - [ ] CHK030 Is it defined whether the existing sample claims in `documents/claims_intake` and the test fixtures must be rewritten for the new schema or remain valid as partial claims? [Gap]
 - [ ] CHK031 Is the printed output defined for the nested schema (still one indented JSON block per file plus the summary line)? [Consistency, contracts/cli.md]
 - [ ] CHK032 Is it stated that every problem names the full field path (for example `line_items[2].service_code`) so nested errors can be located? [Clarity, Spec FR-012]
-- [ ] CHK033 Is it defined whether the files in `C:\Users\prakash.patil\Documents\claims_intake` are expected to follow the new schema, and how a file holding several claims is treated (FR-002 says one file is one record)? [Coverage, Spec FR-002]
+- [ ] CHK033 Is it defined whether the files in `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` are expected to follow the new schema, and how a file holding several claims is treated (FR-002 says one file is one record)? [Coverage, Spec FR-002]
 
 ## Data Safety
 

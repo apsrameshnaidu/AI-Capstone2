@@ -116,7 +116,8 @@ Created by `seed_reference.py` for demos and tests. Column names are an assumpti
 | `source_file` | str | |
 | `claim_id` | str \| None | |
 | `status` | `"valid"` \| `"invalid"` | Valid only when `invalid_fields` is empty and no section is invalid and the intake status is valid |
-| `intake` | IntakeInfo | The feature 001 result (`source_file`, `status`, `problems`) |
+| `intake` | IntakeInfo | The feature 001 result (`source_file`, `status`, `problems`, `read_method`) |
+| `read_method` | `"json"` \| `"groq"` \| None | How the file was read (spec FR-018): parsed directly, sent to the Groq API, or neither (unreadable, empty, or no model configured) |
 | `sections` | list[SectionResult] | patient, provider, policy |
 | `valid_fields` | list[ReportField] | |
 | `invalid_fields` | list[ReportField] | Includes section-level failures, for example `patient` with reason "patient not found" |
@@ -128,6 +129,8 @@ Created by `seed_reference.py` for demos and tests. Column names are an assumpti
 | `generated_at` | str | ISO 8601 date and time |
 | `claims_folder` | str | |
 | `reference_database` | str | Path, or `:memory:` |
+| `groq_api_used` | bool | True when at least one claim has `read_method == "groq"` (spec FR-018) |
+| `groq_calls` | int | Number of claims with `read_method == "groq"` |
 | `totals` | object | `claims_checked`, `valid_claims`, `invalid_claims`, `valid_fields`, `invalid_fields` (all int) |
 | `claims` | list[ClaimReportEntry] | |
 

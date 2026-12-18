@@ -21,10 +21,17 @@ def clock() -> datetime:
     return NOW
 
 
-def claim(name: str, problems: list[str] | None = None, **extra) -> ClaimRecord:
+def claim(
+    name: str, problems: list[str] | None = None, read_method: str | None = None, **extra
+) -> ClaimRecord:
     status = "invalid" if problems else "valid"
     return ClaimRecord(
-        intake=IntakeInfo(source_file=name, status=status, problems=problems or []),
+        intake=IntakeInfo(
+            source_file=name,
+            status=status,
+            problems=problems or [],
+            read_method=read_method,  # type: ignore[arg-type]
+        ),
         claim_id=name.removesuffix(".md"),
         **extra,
     )
@@ -214,9 +221,15 @@ def test_run_report_summary(tmp_path: Path) -> None:
     ]
     (report, path, text), lines = run(tmp_path, claims, validations)
     out = text.splitlines()
-    assert out[0] == ("Validated 2 claims: 1 valid, 1 invalid (fields: 3 valid, 1 invalid)")
-    assert out[1] == "Invalid claims:"
-    assert out[2] == "  b.md: patient.name (does not match reference)"
+    assert out[:5] == [
+        "Total claims: 2",
+        "Valid claims: 1",
+        "Invalid claims: 1",
+        "Fields: 3 valid, 1 invalid",
+        "Groq API used: no",
+    ]
+    assert out[5] == "Invalid claim details:"
+    assert out[6] == "  b.md: patient.name (does not match reference)"
     assert out[-1] == f"Report saved: {path}"
     assert lines == [text]
 
@@ -225,13 +238,40 @@ def test_invalid_block_omitted_when_all_valid(tmp_path: Path) -> None:
     (_, _, text), _ = run(
         tmp_path, [claim("a.md")], [validation("a.md", section("patient", [ok("patient.name")]))]
     )
-    assert "Invalid claims:" not in text
+    assert "Invalid claim details:" not in text
 
 
 def test_empty_response_still_saves_report(tmp_path: Path) -> None:
     (report, path, text), _ = run(tmp_path, [], [])
-    assert text.splitlines()[0] == (
-        "Validated 0 claims: 0 valid, 0 invalid (fields: 0 valid, 0 invalid)"
-    )
+    assert text.splitlines()[:5] == [
+        "Total claims: 0",
+        "Valid claims: 0",
+        "Invalid claims: 0",
+        "Fields: 0 valid, 0 invalid",
+        "Groq API used: no",
+    ]
+    assert report.groq_api_used is False
+    assert report.groq_calls == 0
     assert path.is_file()
     assert json.loads(path.read_text(encoding="utf-8"))["claims"] == []
+
+
+def test_groq_usage_in_report_and_summary(tmp_path: Path) -> None:
+    claims = [claim("a.md", read_method="json"), claim("b.md", read_method="groq")]
+    validations = [validation("a.md"), validation("b.md")]
+    (report, path, text), _ = run(tmp_path, claims, validations)
+    assert report.groq_api_used is True
+    assert report.groq_calls == 1
+    assert [entry.read_method for entry in report.claims] == ["json", "groq"]
+    assert "Groq API used: yes (1 of 2 files)" in text.splitlines()
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["groq_api_used"] is True
+    assert saved["groq_calls"] == 1
+    assert saved["claims"][1]["read_method"] == "groq"
+
+
+def test_json_only_run_reports_groq_not_used(tmp_path: Path) -> None:
+    claims = [claim("a.md", read_method="json")]
+    (report, _, text), _ = run(tmp_path, claims, [validation("a.md")])
+    assert report.groq_api_used is False
+    assert "Groq API used: no" in text.splitlines()

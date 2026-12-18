@@ -1,6 +1,6 @@
 # External Folder Checklist: Claim Intake Agents
 
-**Purpose**: Check that the requirements are complete, clear and consistent for reading claim files from an absolute folder outside the project, using `C:\Users\prakash.patil\Documents\claims_intake` as the reference case.
+**Purpose**: Check that the requirements are complete, clear and consistent for reading claim files from an absolute folder outside the project, using `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` as the reference case.
 **Created**: 2026-12-14
 **Feature**: [spec.md](../spec.md)
 
@@ -10,7 +10,7 @@
 
 ## Requirement Completeness
 
-- [ ] CHK001 Is it stated whether `C:\Users\prakash.patil\Documents\claims_intake` replaces the default `documents/claims_intake` or is only passed on the command line as an override? [Gap, Spec FR-001]
+- [ ] CHK001 Is it stated whether `C:\Users\rameshnaidu.sunkari\Documents\claims_intake` replaces the default `documents/claims_intake` or is only passed on the command line as an override? [Gap, Spec FR-001]
 - [ ] CHK002 Do the requirements state that the folder argument accepts absolute paths, including paths outside the project root? [Completeness, Spec FR-001, contracts/cli.md]
 - [ ] CHK003 Is it specified whether the folder can be set from `.env` or another setting, or only from the command line? [Gap, Spec FR-009]
 - [ ] CHK004 Is it specified how relative paths given on the command line are resolved (current working directory vs. project root), so they cannot be confused with the default's project-root rule? [Clarity, Spec FR-001]
