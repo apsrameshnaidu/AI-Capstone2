@@ -72,7 +72,7 @@ In agent chat, use the same slug for each step:
 
 # Claim intake
 
-Two agents connected with LangGraph: the Intake Agent reads Markdown claim files and converts them to validated JSON records, and the Output Agent prints them with a summary.
+The Intake Agent reads Markdown claim files and converts them to validated JSON records, and the Output Agent prints them with a summary. Both are steps of the agent pipeline described in "Agent orchestration" below.
 
 ## Install
 
@@ -184,6 +184,21 @@ Notes:
 - Payment records are instructions only. Nothing connects to a payment system.
 - The remittance file is a simplified JSON summary, not an X12 835 or any other standard format.
 - `data/claims.db`, `data/checkpoints.db`, `reports/` and `remittances/` hold claim data and are git-ignored.
+
+## Agent orchestration
+
+All six agents are steps of one LangGraph pipeline (`src/claims/pipeline_graph.py`) and share one state, `PipelineState`. Each step reads what earlier steps wrote and adds its own result.
+
+```
+START -> intake -> stop "intake":  output -> END                        (claims.cli)
+                -> validate -> report -> stop "validate": END            (claims.validate_cli)
+                                      -> select -> adjudicate_claims -> adjudication_report -> END
+                                                                         (claims.adjudicate_cli)
+```
+
+- `select` skips claims that failed validation, are already final or are already pending.
+- `adjudicate_claims` runs the per-claim adjudication graph (`adjudication_graph.py`) for each selected claim with thread ID = claim ID, so a pended claim pauses on its own and `resume` continues just that claim.
+- The CLIs only build the pipeline, set the stop point and run it. Design notes: `specs/005-agent-orchestration`.
 
 ## Test and lint
 

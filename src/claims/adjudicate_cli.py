@@ -1,8 +1,9 @@
 """Command-line entry point: `python -m claims.adjudicate_cli [run|pending|resume] ...`.
 
-`run [folder]` (the default) reads and validates the folder with the feature 002 graph,
-then adjudicates every valid claim. `pending` lists claims waiting for review. `resume`
-continues a pended claim with a reviewer's pay or reject. See contracts/cli.md (spec 003).
+`run [folder]` (the default) runs the agent pipeline (spec 005): intake, validation, report,
+then adjudication and payment of every valid claim. `pending` lists claims waiting for
+review. `resume` continues a pended claim with a reviewer's pay or reject. See
+contracts/cli.md (spec 003).
 """
 
 import argparse
@@ -13,20 +14,9 @@ from pathlib import Path
 from langgraph.checkpoint.sqlite import SqliteSaver
 
 from claims import adjudication_db as cdb
-from claims.adjudication_graph import (
-    NotPendingError,
-    adjudicate_claim,
-    build_adjudication_graph,
-    resume_claim,
-)
-from claims.adjudication_models import AdjudicatedClaim, SkippedClaim
+from claims.adjudication_graph import NotPendingError, build_adjudication_graph, resume_claim
 from claims.adjudication_ref import check_adjudication_schema
-from claims.adjudication_report import (
-    adjudication_summary,
-    build_adjudication_report,
-    format_money,
-    save_adjudication_report,
-)
+from claims.adjudication_report import format_money
 from claims.agents.payment_agent import PayeeRequired
 from claims.config import (
     ConfigError,
@@ -39,8 +29,8 @@ from claims.config import (
     load_settings,
 )
 from claims.llm import build_extractor, build_medical_reviewer
+from claims.pipeline_graph import build_pipeline_graph
 from claims.reference_db import ReferenceDbError, check_schema, connect
-from claims.validation_graph import build_validation_graph
 
 DEFAULT_FOLDER = Path("documents") / "claims_intake"
 COMMANDS = ("run", "pending", "resume")
@@ -119,32 +109,17 @@ def _run(folder_arg: str | None) -> int:
     claims_conn = cdb.connect_claims_db(load_claims_db())
     checkpointer = _checkpointer()
     try:
-        reports = load_reports_folder()
-        validation = build_validation_graph(extract, ref_conn, reports, str(load_reference_db()))
-        state = validation.invoke({"folder": str(folder)})
-        print()
-        status = {entry.source_file: entry.status for entry in state["report"].claims}
-        remittances = load_remittances_folder()
-        graph = build_adjudication_graph(ref_conn, claims_conn, reviewer, checkpointer, remittances)
-        done: list[AdjudicatedClaim] = []
-        skipped: list[SkippedClaim] = []
-        for claim in state["intake_response"].claims:
-            source, claim_id = claim.intake.source_file, claim.claim_id
-            if status.get(source) != "valid" or not claim_id:
-                reason = "failed validation"
-            elif cdb.is_final(claims_conn, claim_id):
-                reason = "already adjudicated"
-            elif cdb.has_open_review(claims_conn, claim_id):
-                reason = "already pending"
-            else:
-                done.append(adjudicate_claim(graph, claim))
-                continue
-            skipped.append(SkippedClaim(source_file=source, claim_id=claim_id, reason=reason))
-        report = build_adjudication_report(
-            done, skipped, claims_folder=str(folder), remittances_folder=str(remittances)
+        pipeline = build_pipeline_graph(
+            extract,
+            ref_conn,
+            load_reports_folder(),
+            str(load_reference_db()),
+            claims_conn=claims_conn,
+            reviewer=reviewer,
+            checkpointer=checkpointer,
+            remittances_folder=load_remittances_folder(),
         )
-        path = save_adjudication_report(report, reports)
-        print(adjudication_summary(report, path))
+        pipeline.invoke({"folder": str(folder), "stop": "adjudicate"})
     except ReferenceDbError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 3

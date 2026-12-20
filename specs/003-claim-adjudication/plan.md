@@ -97,3 +97,7 @@ tests/
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
 | New dependency `langgraph-checkpoint-sqlite` | Pended claims must stay paused between separate command runs and resume from the same point (spec FR-009, FR-010) | `MemorySaver` loses paused claims when the process ends; re-running from scratch on resume would re-execute nodes and repeat side effects |
+
+## Revision 2026-12-18 (feature 005)
+
+The CLI no longer moves results between graphs. `adjudicate_cli` now runs the one agent pipeline in `src/claims/pipeline_graph.py` (`specs/005-agent-orchestration`), whose `adjudicate_claims` step runs this feature's per-claim graph unchanged.

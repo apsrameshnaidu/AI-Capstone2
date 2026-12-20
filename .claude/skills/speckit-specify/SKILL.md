@@ -29,3 +29,8 @@ Adjudication Agent: for each valid claim, run the rules in order (effects and re
 
 Payment Agent: for each final claim, write a payment instruction (pay only; payee is the provider for cashless and the member for reimbursement; amount 0 means no_payment_due) and a remittance JSON file, labelled "simplified, not X12 835". If the settlement mode is unknown, resuming with pay needs --payee provider|member.
 
+## Feature 005: Agent orchestration
+
+Use standard agent orchestration for all agents: run them as steps of one LangGraph pipeline that share one state (PipelineState). Each command runs the same pipeline with a stop point (intake, validate or adjudicate). Claim selection moves from the CLI into a pipeline step. Each claim's adjudication keeps its own thread so pause and resume work per claim. No change to outputs, reports, files or exit codes.
+
+Appeals is a later feature (006).
