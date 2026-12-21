@@ -59,3 +59,7 @@ tests/
 ## Complexity Tracking
 
 No violations.
+
+## Revision 2026-12-18 (feature 005)
+
+The CLI no longer moves results between graphs. `adjudicate_cli` now runs the one agent pipeline in `src/claims/pipeline_graph.py` (`specs/005-agent-orchestration`), whose `adjudicate_claims` step runs the per-claim graph, including the `settle` and `remit` steps of this feature, unchanged.

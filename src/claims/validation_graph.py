@@ -1,31 +1,14 @@
-"""LangGraph pipeline: intake -> validate -> report.
+"""Feature 002 entry to the agent pipeline: intake -> validate -> report (spec 005).
 
-LangGraph is imported only here; the agents are plain Python functions.
+The steps and shared state live in `pipeline_graph.py`; this keeps the feature 002 call.
 """
 
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
-from typing import TypedDict
 
-from langgraph.graph import END, START, StateGraph
-
-from claims.agents.intake_agent import Extractor, run_intake
-from claims.agents.report_agent import run_report
-from claims.agents.validation_agent import run_validation
-from claims.models import IntakeResponse
-from claims.validation_models import ValidationReport, ValidationResponse
-
-
-class ValidationState(TypedDict, total=False):
-    """Shared graph state passed between the agents."""
-
-    folder: str
-    intake_response: IntakeResponse
-    validation_response: ValidationResponse
-    report: ValidationReport
-    report_path: str
-    printed: str
+from claims.agents.intake_agent import Extractor
+from claims.pipeline_graph import build_pipeline_graph
 
 
 def build_validation_graph(
@@ -35,31 +18,7 @@ def build_validation_graph(
     reference_database: str,
     write: Callable[[str], None] = print,
 ):
-    """Compile the graph START -> intake -> validate -> report -> END."""
-
-    def intake_node(state: ValidationState) -> ValidationState:
-        return {"intake_response": run_intake(Path(state["folder"]), extract)}
-
-    def validate_node(state: ValidationState) -> ValidationState:
-        return {"validation_response": run_validation(state["intake_response"], conn)}
-
-    def report_node(state: ValidationState) -> ValidationState:
-        report, path, text = run_report(
-            state["intake_response"],
-            state["validation_response"],
-            claims_folder=state["folder"],
-            reference_database=reference_database,
-            reports_folder=reports_folder,
-            write=write,
-        )
-        return {"report": report, "report_path": str(path), "printed": text}
-
-    graph = StateGraph(ValidationState)
-    graph.add_node("intake", intake_node)
-    graph.add_node("validate", validate_node)
-    graph.add_node("report", report_node)
-    graph.add_edge(START, "intake")
-    graph.add_edge("intake", "validate")
-    graph.add_edge("validate", "report")
-    graph.add_edge("report", END)
-    return graph.compile()
+    """The pipeline with stop "validate": START -> intake -> validate -> report -> END."""
+    return build_pipeline_graph(
+        extract, conn, reports_folder, reference_database, default_stop="validate", write=write
+    )

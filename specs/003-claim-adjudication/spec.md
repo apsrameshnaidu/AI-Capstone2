@@ -8,7 +8,7 @@
 
 **Input**: User description: "Add a new agent to the existing agent orchestration which takes valid claims and does the adjudication process, which includes automated rule verification (rules engines validate diagnosis), medical and policy review, payment determination (price calculation, allowed amount, etc.), settlement, remittance and appeals. After completing these steps the final output should be pay, pend or reject." Design reference: `docs/claim-adjudication-plan.docx`.
 
-**Scope note**: This feature covers rule verification, medical and policy review, payment determination (pricing) and the pay, pend or reject decision, including the pause for human review. Settlement and remittance are feature 004 (`specs/004-claim-payment`). Appeals are a later feature (005) and are out of scope here.
+**Scope note**: This feature covers rule verification, medical and policy review, payment determination (pricing) and the pay, pend or reject decision, including the pause for human review. Settlement and remittance are feature 004 (`specs/004-claim-payment`). Appeals are a later feature (006; originally numbered 005) and are out of scope here.
 
 ## Overview
 
@@ -28,7 +28,7 @@ For each valid claim the **Adjudication Agent**:
 
 - Q: Which pricing formula applies, given the example claim's amounts do not add up? → A: The plan formula. allowed = min(billed, fee schedule rate × quantity); deductible = min(amount after earlier lines, deductible remaining), carried across lines in line order; copay = (allowed − deductible) × copay percentage; plan paid = allowed − deductible − copay; patient responsibility = deductible + copay. The contractual write-off (billed − allowed, CO-45) is never billed to the patient. The example claim is used with corrected amounts as test data.
 - Q: What sends a claim to review, and how are out-of-network providers priced? → A: Pend when the total billed amount is over 50,000, when prior authorization is required, or when the medical review is inconsistent or its confidence is below 0.8. Out-of-network lines are priced at the in-network fee schedule rate, then the plan pays the policy's out-of-network coverage percentage of what it would otherwise pay; the patient pays the rest of the allowed amount. There is no balance billing above the allowed amount. A claim with some lines denied and at least one payable line is **pay**.
-- Q: Which features are in this round? → A: Features 003 (adjudication) and 004 (settlement and remittance). Appeals follow later as feature 005.
+- Q: Which features are in this round? → A: Features 003 (adjudication) and 004 (settlement and remittance). Appeals follow later as feature 006 (renumbered on 2026-12-18 when feature 005 became agent orchestration).
 - Q: How do paused claims survive between program runs? → A: A LangGraph checkpointer stored in a local SQLite file (`langgraph-checkpoint-sqlite`, an approved addition to the LangGraph family). Tests use the in-memory checkpointer.
 
 ## User Scenarios & Testing *(mandatory)*

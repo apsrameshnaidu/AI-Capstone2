@@ -30,3 +30,9 @@ Adjudication and payment (003, 004):
 - pay, pend and reject do not overlap; every pend path says how a reviewer resumes it
 - the model is limited to codes only, can only pend, and has a confidence threshold
 - payee rules, the no-payee refusal and the remittance contents are defined; payments are instructions only
+
+Agent orchestration (005):
+- every state key says which step adds it and which steps read it
+- each command's stop point and the steps it runs are defined
+- outputs, reports, files and exit codes stay the same as before
+- a pended claim pauses alone and resume continues only that claim

@@ -17,9 +17,10 @@ Settings from .env: model, groq-api-key, input-folder; optional reference-db, cl
 
 Architecture:
 - Agents (src/claims/agents): intake, output, validation, report, adjudication, payment.
-- Graphs: graph.py (intake -> output), validation_graph.py (intake -> validate -> report), adjudication_graph.py (adjudicate -> settle/remit/record, or open_review -> review -> apply_review on pend).
-- The CLIs run the graphs; graphs never call each other. adjudicate_cli runs the validation graph once, then the adjudication graph once per valid claim with thread_id = claim ID.
-- Graph state is a TypedDict; each node returns only the keys it adds. Adjudication state holds plain dicts so the SqliteSaver checkpointer can save it.
+- One agent pipeline (pipeline_graph.py) with one shared PipelineState: intake -> output (stop "intake"), or intake -> validate -> report (stop "validate") -> select -> adjudicate_claims -> adjudication_report.
+- adjudicate_claims runs the per-claim graph (adjudication_graph.py: adjudicate -> settle/remit/record, or open_review -> review -> apply_review on pend) once per selected claim with thread_id = claim ID.
+- graph.py and validation_graph.py are wrappers that return the pipeline with stop "intake" or "validate". The CLIs only build the pipeline, set the stop point and invoke it.
+- State is a TypedDict; each node returns only the keys it adds. Per-claim state holds plain dicts so the SqliteSaver checkpointer can save it; the pipeline itself is not checkpointed.
 - Pause with interrupt() in review and continue with Command(resume=...). Write the review task in open_review, before the interrupting node.
 - Pass connections and model functions into the build_*_graph functions so tests can use in-memory databases and fakes (MemorySaver in tests).
 
